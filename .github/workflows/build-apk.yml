@@ -17,6 +17,7 @@ jobs:
       - name: Extract ZIP
         run: |
           unzip -q "VivoY16AICameraPro-AndroidStudio.zip" -d project
+          
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
