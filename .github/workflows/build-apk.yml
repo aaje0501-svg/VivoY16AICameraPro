@@ -1,12 +1,72 @@
-      name: Build Vivo Y16 AI Camera Pro
+
+name: Vivo Y16 AI Camera Pro APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Locate and extract project ZIP
         run: |
           mkdir -p project
-          echo "Mencari file ZIP..."
-          find . -type f -iname "*.zip"
-          ZIP_FILE=$(find . -type f -iname "*FIXED*.zip" -print -quit)
+          ZIP_FILE=$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
-            echo "ZIP FIXED tidak ditemukan!"
+            echo "ERROR: File ZIP tidak ditemukan"
             exit 1
           fi
-          echo "Menggunakan: $ZIP_FILE"
+          echo "ZIP ditemukan: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d project
+          find project -name settings.gradle.kts -o -name settings.gradle
+
+      - name: Locate Android project
+        run: |
+          PROJECT_DIR=$(find "$GITHUB_WORKSPACE/project" -name settings.gradle.kts -o -name settings.gradle | head -n 1 | xargs dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: File settings.gradle tidak ditemukan"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project: $PROJECT_DIR"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK 34
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VivoY16-AI-Camera-Pro-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
