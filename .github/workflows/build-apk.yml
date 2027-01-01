@@ -1,4 +1,4 @@
-      - name: Extract Android project
+      name: Build Vivo Y16 AI Camera Pro
         run: |
           mkdir -p project
           echo "Mencari file ZIP..."
